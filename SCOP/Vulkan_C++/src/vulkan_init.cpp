@@ -1136,8 +1136,8 @@ VkPipeline VulkanInit::createGraphicsPipeline()
 	VkPipelineRasterizationStateCreateInfo rasterInfo
 	{
 		.sType = VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_STATE_CREATE_INFO,
-		//.polygonMode = VK_POLYGON_MODE_FILL, //Triángulo relleno, no solo lineas
-		.polygonMode = VK_POLYGON_MODE_LINE,
+		.polygonMode = VK_POLYGON_MODE_FILL, //Triángulo relleno, no solo lineas
+		//.polygonMode = VK_POLYGON_MODE_LINE, //en modo wire
 		.cullMode = VK_CULL_MODE_BACK_BIT, //Backcull. No pinta la geometria de atrás.
 		//.cullMode = VK_CULL_MODE_NONE,
 		.frontFace = VK_FRONT_FACE_COUNTER_CLOCKWISE,

@@ -6,10 +6,13 @@
 /*   By: jrollon- <jrollon-@student.42madrid.com    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/11/18 15:26:39 by jrollon-          #+#    #+#             */
-/*   Updated: 2026/11/24 16:05:17 by jrollon-         ###   ########.fr       */
+/*   Updated: 2026/11/30 13:03:46 by jrollon-         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
+/*Punto_pantalla = Proyección × Vista × Modelo × Punto_3D
+la rotacion y escala estan en al matriz a la izda de 3 x 3. La translacion en
+la columna ultima */
 #include "mvp.hpp"
 
 using	std::cos;
@@ -23,6 +26,8 @@ Matrix<4, 4> translation_matrix(float t){
 	return translation;
 }
 
+/*Rotando en Y (vertical) se debe quedar igual la Y. que es la segunda fila y 
+columna */
 Matrix<4, 4> rotation_matrix(float angle){
 	Matrix<4, 4> rotation;
 	float c = cos(angle);
@@ -44,7 +49,6 @@ Matrix<4, 4> scale_matrix(float s){
 	return scale;
 }
 
-
 Matrix<4, 4> calculate_mvp(ScopState& scopState){
 	const auto seconds = time_passed(scopState.start_time);
 	scopState.start_time = grab_time();
@@ -53,13 +57,9 @@ Matrix<4, 4> calculate_mvp(ScopState& scopState){
 
 	auto T = translation_matrix(1.0);
 	auto R = rotation_matrix(scopState.y_angle);
-	auto S = scale_matrix(0.2f);
+	auto S = scale_matrix(0.34f);
 
-	auto M = T * R * S;
-
-	return M;
+	auto model = T * R * S;
+	
+	return model;
 }
-
-/*
- la rotacion y escala estan en al matriz a la izda de 3 x 3. la translacion en la columna ultima
- */
