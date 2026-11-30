@@ -6,7 +6,7 @@
 /*   By: jrollon- <jrollon-@student.42madrid.com    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/11/18 15:26:39 by jrollon-          #+#    #+#             */
-/*   Updated: 2026/11/30 13:03:46 by jrollon-         ###   ########.fr       */
+/*   Updated: 2026/11/30 15:53:37 by jrollon-         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -49,17 +49,30 @@ Matrix<4, 4> scale_matrix(float s){
 	return scale;
 }
 
+Matrix<4, 4> translation_view(){
+	static float num = 0.0f;
+	Matrix<4, 4> tv;
+	tv.set_identity();
+	num += 0.01f;
+	if (num > 1.0f)
+		num = 0.0f;
+	tv.set_matrix(2, 3, num);
+	return tv;
+}
+
 Matrix<4, 4> calculate_mvp(ScopState& scopState){
 	const auto seconds = time_passed(scopState.start_time);
 	scopState.start_time = grab_time();
 	scopState.y_angle += seconds.count() * PI;
 	scopState.y_angle = std::fmod(scopState.y_angle, 2.0f * PI); //Start from 0.0f again when 2PI
 
-	auto T = translation_matrix(1.0);
-	auto R = rotation_matrix(scopState.y_angle);
-	auto S = scale_matrix(0.34f);
+	auto Tmodel = translation_matrix(1.0);
+	auto Rmodel = rotation_matrix(scopState.y_angle);
+	auto Smodel = scale_matrix(0.34f);
+	auto Model = Tmodel * Rmodel * Smodel;
 
-	auto model = T * R * S;
+	auto Tview = translation_view();
+	auto mvp = Tview * Model;	
 	
-	return model;
+	return mvp;
 }

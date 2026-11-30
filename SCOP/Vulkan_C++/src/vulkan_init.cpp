@@ -198,6 +198,8 @@ void VulkanInit::run(ScopState& scopState)
 				}
 			#endif
 		}
+
+		///*** METER AQUI EL EVENTO DE PULSAR TECLA PARA MOVER CAMARA
         //SDL_Delay(16); //limita a 60fps
 		render(scopState);
 	}
