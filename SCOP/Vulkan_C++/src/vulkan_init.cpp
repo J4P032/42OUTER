@@ -19,6 +19,8 @@
 #include "Vect3.hpp"
 #include "utils.hpp"
 #include "mvp.hpp"
+#include "sdl3.hpp"
+#include "sdl2.hpp"
 
 #ifdef USING_SDL2
 	#include <SDL2/SDL.h> //para SDL2 instalado en 42.
@@ -68,11 +70,10 @@ bool VulkanInit::initialize(Obj& obj3D) {
 				std::cerr << "SDL_InitSubsystem failed: " << SDL_GetError() << std::endl;
 				return false;
 			}
-
+			window = SDL_CreateWindow("Vulkan SDL3 C++", width, height, SDL_WINDOW_VULKAN | SDL_WINDOW_RESIZABLE); 
 	#endif
 			
 	//SDL_WINDOW_VULKAN = la ventana sera usada con vulkan
-	window = SDL_CreateWindow("Vulkan SDL3 C++", width, height, SDL_WINDOW_VULKAN | SDL_WINDOW_RESIZABLE); 
 	if (!window)
 	{
 		showError("Error creating window");
@@ -166,6 +167,8 @@ void VulkanInit::shutdown()
 	SDL_Quit();
 }
 
+
+
 void VulkanInit::run(ScopState& scopState)
 {
 	running = true;
@@ -175,6 +178,9 @@ void VulkanInit::run(ScopState& scopState)
 		while (SDL_PollEvent(&event))
 		{
 			#ifdef USING_SDL2
+				if (!sdl2(*this, event, scopState))
+					break;
+			
 				if (event.type == SDL_QUIT){
 					running = false;
 					break;
@@ -185,21 +191,11 @@ void VulkanInit::run(ScopState& scopState)
 					break;
 				}
 			#else
-				if (event.type == SDL_EVENT_QUIT)
-				{
-					running = false;
+				if (!sdl3(*this ,event, scopState))
 					break;
-				}
-				else if (event.type == SDL_EVENT_WINDOW_RESIZED)
-				{
-					width = event.window.data1;
-					height = event.window.data2;
-					break;
-				}
 			#endif
 		}
 
-		///*** METER AQUI EL EVENTO DE PULSAR TECLA PARA MOVER CAMARA
         //SDL_Delay(16); //limita a 60fps
 		render(scopState);
 	}
@@ -1770,3 +1766,14 @@ void VulkanInit::render(ScopState& scopState)
 	vkQueuePresentKHR(gfxQueue, &presentInfo);
 }
 
+void	VulkanInit::set_running(bool b){
+	running = b;
+}
+
+void	VulkanInit::set_width(uint32_t w){
+	width = w;
+}
+
+void	VulkanInit::set_height(uint32_t h){
+	height = h;
+}

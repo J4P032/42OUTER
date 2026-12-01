@@ -6,11 +6,13 @@
 /*   By: jrollon- <jrollon-@student.42madrid.com    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/11/09 12:47:35 by jrollon-          #+#    #+#             */
-/*   Updated: 2026/11/24 14:53:01 by jrollon-         ###   ########.fr       */
+/*   Updated: 2026/12/01 13:16:49 by jrollon-         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include <iostream>
+
+
 
 
 template<size_t Rows, size_t Cols>
@@ -45,6 +47,20 @@ bool	Matrix<Rows, Cols>::set_matrix(size_t row, size_t col, float num){
 
 template<size_t Rows, size_t Cols>
 void	Matrix<Rows, Cols>::set_identity(void){
+
+	//for scop performance. 4x4 init:
+	if (Rows == 4 && Cols == 4){
+		static constexpr std::array<float, 16> id = {
+            1.0f, 0.0f, 0.0f, 0.0f,
+            0.0f, 1.0f, 0.0f, 0.0f,
+            0.0f, 0.0f, 1.0f, 0.0f,
+            0.0f, 0.0f, 0.0f, 1.0f
+        };
+        _matrix = id;
+		return;
+	}
+	
+	//any kind of matrix appart from 4x4
 	for (size_t row = 0; row < Rows; row++){
 		for (size_t col = 0; col < Cols; col++){
 			if (row == col)

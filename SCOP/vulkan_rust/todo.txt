@@ -1,8 +1,18 @@
-*hay que crear una estructura ScopState que guarde por ahora
-	1. el tiempo ahora
-	2. el angulo y para calcular rotaciones
+EVENTOS DE TECLAS y MATRIZ DE VISTA
+1. 	Hay que hacer una matriz de vista de translacion y rotacion
+	Matrix<4, 4> translation_view(ScopState& scopState){
+		Matrix<4, 4> tv;
+		tv.set_identity();
+		tv.set_matrix(2, 3, scopState.cam_z);
+		return tv;
+	}
+	Para ello como se ve se anyade al ScopState un parametro de
+	cam_z (y cam_y, x). que sera modificado por un evento de tecla
 
-*pasar dicho scopState por & a las funciones run() y render() para en el calculate_mvp() 
-pasarle dicha estructura y que asi calcule angulos de rotacion de la matriz.
+2.	El evento de tecla se hace con SDL. Lo he separado en C++ a un
+	sdl3.cpp y un sdl2.cpp. En rust habra uno solo SDL2.rs
+	asi que llevarlo ahi. como esta fuera hay que hacer setters
+	para width, height y running
 
-*hacer un time.rs para devolver el tiempo ahora y el delta.
+3.	Rendimiento: definir una matriz unitaria de 4x4 para no hace
+	el calculo cada fotograma en el bucle for.

@@ -6,7 +6,7 @@
 /*   By: jrollon- <jrollon-@student.42madrid.com    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/11/18 15:26:39 by jrollon-          #+#    #+#             */
-/*   Updated: 2026/11/30 15:53:37 by jrollon-         ###   ########.fr       */
+/*   Updated: 2026/12/01 12:13:11 by jrollon-         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -49,14 +49,10 @@ Matrix<4, 4> scale_matrix(float s){
 	return scale;
 }
 
-Matrix<4, 4> translation_view(){
-	static float num = 0.0f;
+Matrix<4, 4> translation_view(ScopState& scopState){
 	Matrix<4, 4> tv;
 	tv.set_identity();
-	num += 0.01f;
-	if (num > 1.0f)
-		num = 0.0f;
-	tv.set_matrix(2, 3, num);
+	tv.set_matrix(2, 3, scopState.cam_z);
 	return tv;
 }
 
@@ -71,7 +67,7 @@ Matrix<4, 4> calculate_mvp(ScopState& scopState){
 	auto Smodel = scale_matrix(0.34f);
 	auto Model = Tmodel * Rmodel * Smodel;
 
-	auto Tview = translation_view();
+	auto Tview = translation_view(scopState);
 	auto mvp = Tview * Model;	
 	
 	return mvp;

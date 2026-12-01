@@ -112,9 +112,10 @@ if(USE_SDL2)
     find_package(SDL2 REQUIRED)
 
     target_compile_definitions(scop PRIVATE USING_SDL2)
-
+    target_sources(scop PRIVATE src/sdl2.cpp)
     target_link_libraries(scop PRIVATE SDL2::SDL2)
 else()
+    target_sources(scop PRIVATE src/sdl3.cpp)
     if(USE_SYSTEM_SDK)
         find_package(PkgConfig REQUIRED)
         pkg_check_modules(SDL3 REQUIRED IMPORTED_TARGET sdl3)

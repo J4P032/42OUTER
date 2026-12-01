@@ -1,11 +1,12 @@
 NAME = scop
 CHECKER = .scop
+SDL2 ?= OFF
 
 all: $(CHECKER)
 	
 $(CHECKER):
 	mkdir -p build
-	cd build && cmake .. && make
+	cd build && cmake -DUSE_SDL2=$(SDL2) .. && make
 	cp build/$(NAME) .
 	touch $(CHECKER)
 
