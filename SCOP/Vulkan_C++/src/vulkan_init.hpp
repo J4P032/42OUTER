@@ -127,6 +127,10 @@ public:
 	void shutdown();
 	void run(ScopState& scopState);
 	
+	///*** getters
+	uint32_t	get_width(void);
+	uint32_t	get_height(void);
+
 	///*** setters
 	void set_running(bool);
 	void set_width(uint32_t);

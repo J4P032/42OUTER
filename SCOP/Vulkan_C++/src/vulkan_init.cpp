@@ -19,13 +19,14 @@
 #include "Vect3.hpp"
 #include "utils.hpp"
 #include "mvp.hpp"
-#include "sdl3.hpp"
-#include "sdl2.hpp"
+
 
 #ifdef USING_SDL2
 	#include <SDL2/SDL.h> //para SDL2 instalado en 42.
+	#include "sdl2.hpp"
 #else
 	#include <SDL3/SDL.h>
+	#include "sdl3.hpp"
 #endif
 
 
@@ -65,7 +66,6 @@ bool VulkanInit::initialize(Obj& obj3D) {
 			height,
 			SDL_WINDOW_VULKAN | SDL_WINDOW_RESIZABLE );
 	#else
-			//dice a SDL -> quiero activar el subsistema de video
 			if (!SDL_InitSubSystem(SDL_INIT_VIDEO)){
 				std::cerr << "SDL_InitSubsystem failed: " << SDL_GetError() << std::endl;
 				return false;
@@ -180,23 +180,12 @@ void VulkanInit::run(ScopState& scopState)
 			#ifdef USING_SDL2
 				if (!sdl2(*this, event, scopState))
 					break;
-			
-				if (event.type == SDL_QUIT){
-					running = false;
-					break;
-				}
-				else if (event.type == SDL_WINDOWEVENT && event.window.event == SDL_WINDOWEVENT_RESIZED){
-					width = event.window.data1;
-					height = event.window.data2;
-					break;
-				}
 			#else
 				if (!sdl3(*this ,event, scopState))
 					break;
 			#endif
 		}
-
-        //SDL_Delay(16); //limita a 60fps
+        SDL_Delay(16); //limita a 60fps
 		render(scopState);
 	}
 }
@@ -1651,7 +1640,7 @@ void VulkanInit::render(ScopState& scopState)
 
 		/*aqui sacamos la matriz de transformacion y se la pasamos a vulkan como matriz transpuesta
 		(vertical ruled)*/
-		Matrix<4, 4> aux = calculate_mvp(scopState);
+		Matrix<4, 4> aux = calculate_mvp(*this, scopState);
 		std::array<float, 16> mvpData = aux.get_vertical_matrix();
 		vkCmdPushConstants(res.commandBuffer, pipelineLayout, VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(float) * 16, mvpData.data());
 
@@ -1776,4 +1765,12 @@ void	VulkanInit::set_width(uint32_t w){
 
 void	VulkanInit::set_height(uint32_t h){
 	height = h;
+}
+
+
+uint32_t	VulkanInit::get_width(void){
+	return width;
+}
+uint32_t	VulkanInit::get_height(void){
+	return height;
 }

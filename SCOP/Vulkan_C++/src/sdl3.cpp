@@ -6,7 +6,7 @@
 /*   By: jrollon- <jrollon-@student.42madrid.com    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/12/01 12:25:06 by jrollon-          #+#    #+#             */
-/*   Updated: 2026/12/01 13:01:11 by jrollon-         ###   ########.fr       */
+/*   Updated: 2026/12/01 16:39:03 by jrollon-         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -38,16 +38,24 @@ bool	sdl3(VulkanInit& vulkanInit,SDL_Event& event, ScopState& scopState){
 	}
 
 	else if (event.type == SDL_EVENT_KEY_DOWN){
+		//tranlación cámara Z
 		if (event.key.key == SDLK_W){
 			scopState.cam_z += 0.01f;
-			if (scopState.cam_z > 1.0f)
-				scopState.cam_z = 1.0f;
+			/* if (scopState.cam_z > 1.0f)
+				scopState.cam_z = 1.0f; */
 		}
+
+		//tranlación cámara -Z
+		if (event.key.key == SDLK_S){
+			scopState.cam_z -= 0.01f;
+			/* if (scopState.cam_z < -1.0f)
+				scopState.cam_z = -1.0f; */
+		}
+		
+		//reset camara a centro 0,0,4.0
 		if (event.key.key == SDLK_F){
-			scopState.cam_z = 0.0f;
+			scopState.cam_z = 2.0f;
 		}
 	}
 	return true;	
 }
-
-

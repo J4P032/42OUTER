@@ -6,7 +6,7 @@
 /*   By: jrollon- <jrollon-@student.42madrid.com    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/11/18 15:26:39 by jrollon-          #+#    #+#             */
-/*   Updated: 2026/12/01 12:13:11 by jrollon-         ###   ########.fr       */
+/*   Updated: 2026/12/01 16:30:20 by jrollon-         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -56,7 +56,25 @@ Matrix<4, 4> translation_view(ScopState& scopState){
 	return tv;
 }
 
-Matrix<4, 4> calculate_mvp(ScopState& scopState){
+Matrix<4, 4> persp(VulkanInit& vulkanInit, ScopState& scopState){
+	Matrix<4, 4> proj;
+
+	float fov = 45.0f * (PI / 180.0f);
+	float aspect = static_cast<float>(vulkanInit.get_width()) / static_cast<float>(vulkanInit.get_height());
+	float near = 0.1f;
+	float far = 100.0f;
+	float f = 1.0f / std::tan(fov / 2.0f);
+
+	proj.set_matrix(0, 0, f / aspect);
+	proj.set_matrix(1, 1, f);
+	proj.set_matrix(2, 2, far / (far - near));
+	proj.set_matrix(2, 3, -(far * near) / (far - near));
+	proj.set_matrix(3, 2, 1.0f);
+
+	return proj;
+}
+
+Matrix<4, 4> calculate_mvp(VulkanInit& vulkanInit, ScopState& scopState){
 	const auto seconds = time_passed(scopState.start_time);
 	scopState.start_time = grab_time();
 	scopState.y_angle += seconds.count() * PI;
@@ -68,7 +86,8 @@ Matrix<4, 4> calculate_mvp(ScopState& scopState){
 	auto Model = Tmodel * Rmodel * Smodel;
 
 	auto Tview = translation_view(scopState);
-	auto mvp = Tview * Model;	
+	auto perspective = persp(vulkanInit, scopState);
+	auto mvp = perspective * Tview * Model;	
 	
 	return mvp;
 }
