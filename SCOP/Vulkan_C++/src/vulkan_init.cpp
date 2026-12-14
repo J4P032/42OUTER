@@ -1125,9 +1125,10 @@ VkPipeline VulkanInit::createGraphicsPipeline()
 		.sType = VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_STATE_CREATE_INFO,
 		.polygonMode = VK_POLYGON_MODE_FILL, //Triángulo relleno, no solo lineas
 		//.polygonMode = VK_POLYGON_MODE_LINE, //en modo wire
-		.cullMode = VK_CULL_MODE_BACK_BIT, //Backcull. No pinta la geometria de atrás.
+	    .cullMode = VK_CULL_MODE_BACK_BIT, //Backcull. No pinta la geometria de atrás.
 		//.cullMode = VK_CULL_MODE_NONE,
-		.frontFace = VK_FRONT_FACE_COUNTER_CLOCKWISE,
+		//.frontFace = VK_FRONT_FACE_COUNTER_CLOCKWISE,
+        .frontFace = VK_FRONT_FACE_CLOCKWISE, //en OpenGL era al revés
 		.lineWidth = 1.0f,
 	};
 
@@ -1588,12 +1589,19 @@ void VulkanInit::render(ScopState& scopState)
 			desde el pixel 0 hasta el pixel swapchainWidth
 			
 			Si cambiamos el Viewport el triángulo se adapta (estira, deforma, etc) a esa
-			pantalla.*/
+			pantalla.
+            ///
+            IMPORTANTE: había omitido el minDepth y maxdepth por lo que los dos se ponian a 0.0f
+            por lo que vulkan aplastaba toda la escena a un plano z=0.0 y dejaba el zbuffer inutil.
+            Con ello se veían caras detras de otras y agujeros. Con esos dos se arregle.
+            */
 		VkViewport viewport
 		{
 			.x = 0, .y = 0,
 			.width = static_cast<float>(swapchainWidth),
-			.height = static_cast<float>(swapchainHeight)
+			.height = static_cast<float>(swapchainHeight),
+            .minDepth = 0.0f,
+            .maxDepth = 1.0f
 		};
 		vkCmdSetViewport(res.commandBuffer, 0, 1, &viewport);
 

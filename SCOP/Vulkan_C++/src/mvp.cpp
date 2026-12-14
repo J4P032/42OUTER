@@ -6,7 +6,7 @@
 /*   By: jrollon- <jrollon-@student.42madrid.com    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/11/18 15:26:39 by jrollon-          #+#    #+#             */
-/*   Updated: 2026/12/01 16:30:20 by jrollon-         ###   ########.fr       */
+/*   Updated: 2026/12/14 10:21:06 by jrollon-         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -44,7 +44,7 @@ Matrix<4, 4> scale_matrix(float s){
 	Matrix<4, 4> scale;
 	scale.set_identity();
 	scale.set_matrix(0, 0, s);
-	scale.set_matrix(1, 1, -s); //-y in vulkan
+	scale.set_matrix(1, 1, s); //-y in vulkan it was put for not proyection
 	scale.set_matrix(2, 2, s);
 	return scale;
 }
@@ -57,7 +57,10 @@ Matrix<4, 4> translation_view(ScopState& scopState){
 }
 
 Matrix<4, 4> persp(VulkanInit& vulkanInit, ScopState& scopState){
-	Matrix<4, 4> proj;
+	(void)scopState;
+    Matrix<4, 4> proj;
+    proj.set_identity();
+    proj.set_matrix(3, 3, 0.0f);
 
 	float fov = 45.0f * (PI / 180.0f);
 	float aspect = static_cast<float>(vulkanInit.get_width()) / static_cast<float>(vulkanInit.get_height());
@@ -66,7 +69,7 @@ Matrix<4, 4> persp(VulkanInit& vulkanInit, ScopState& scopState){
 	float f = 1.0f / std::tan(fov / 2.0f);
 
 	proj.set_matrix(0, 0, f / aspect);
-	proj.set_matrix(1, 1, f);
+	proj.set_matrix(1, 1, -f); //-f because vulkan
 	proj.set_matrix(2, 2, far / (far - near));
 	proj.set_matrix(2, 3, -(far * near) / (far - near));
 	proj.set_matrix(3, 2, 1.0f);

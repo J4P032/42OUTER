@@ -16,3 +16,32 @@ EVENTOS DE TECLAS y MATRIZ DE VISTA
 
 3.	Rendimiento: definir una matriz unitaria de 4x4 para no hace
 	el calculo cada fotograma en el bucle for.
+
+4.
+para resolver los problemas de zbuffer.. añadir el max y el min:
+vkCmdBeginRendering(res.commandBuffer, &renderingInfo);
+	{
+		// set the viewpot and scissor state
+		/*VIEWPORT:
+			en mis shaders el centro de la pantalla es 0,0. Arriba/dcha es (1,1)
+			y abajo/izda es (-1, -1)
+			El viewport le decimos que vayamos desde -1 a 1 y lo estiramos para encajar
+			desde el pixel 0 hasta el pixel swapchainWidth
+			
+			Si cambiamos el Viewport el triángulo se adapta (estira, deforma, etc) a esa
+			pantalla.
+            ///
+            IMPORTANTE: había omitido el minDepth y maxdepth por lo que los dos se ponian a 0.0f
+            por lo que vulkan aplastaba toda la escena a un plano z=0.0 y dejaba el zbuffer inutil.
+            Con ello se veían caras detras de otras y agujeros. Con esos dos se arregle.
+            */
+		VkViewport viewport
+		{
+			.x = 0, .y = 0,
+			.width = static_cast<float>(swapchainWidth),
+			.height = static_cast<float>(swapchainHeight),
+            .minDepth = 0.0f,
+            .maxDepth = 1.0f
+		};
+        
+5. en el caso de agujeros, corregir para que no ignore aquellos que tienen mas de 4 vertices.
