@@ -1,0 +1,652 @@
+# Resumen del proyecto
+- Esto es un proyecto de 42 Fundación telefónica, como outer core, llamado SCOP en donde se ha de realizar un visor 3D de archivos .obj standard de la industria en C++ y Vulkan.
+
+# Mapa de archivos
+
+## Implementación principal
+- /Vulkan_C++/src/main.cpp: Punto de entrada principal de la aplicación
+- /Vulkan_C++/src/utils.cpp: Implementación de funciones errores Vulkan y lectura de archivos .obj
+- /Vulkan_C++/src/time.cpp: Sistema de gestión de tiempo
+- /Vulkan_C++/src/mvp.cpp: Sistema Modelo-Vista-Proyección
+- /Vulkan_C++/src/parser.cpp: Analizador de archivos .obj
+- /Vulkan_C++/src/Obj.cpp: Cargador de objetos 3D
+- /Vulkan_C++/src/Vect3.cpp: Matemáticas de vectores 3D
+- /Vulkan_C++/src/Matrix.tpp: Implementación de plantillas de matrices
+- /Vulkan_C++/src/vulkan_init.cpp: Inicialización de Vulkan
+- /Vulkan_C++/src/sdl2.cpp: Integración con SDL2 para terminales 42
+- /Vulkan_C++/src/sdl3.cpp: Integración con SDL3 para SDK descargado Vulkan
+
+## Archivos de encabezado
+- /Vulkan_C++/src/utils.hpp: Declaraciones de funciones utilitarias
+- /Vulkan_C++/src/time.hpp: Declaraciones del sistema de tiempo
+- /Vulkan_C++/src/mvp.hpp: Declaraciones del sistema MVP
+- /Vulkan_C++/src/parser.hpp: Declaraciones del analizador .obj
+- /Vulkan_C++/src/Obj.hpp: Declaraciones del cargador de objetos 3D
+- /Vulkan_C++/src/Vect3.hpp: Declaraciones de matemáticas de vectores 3D
+- /Vulkan_C++/src/Matrix.hpp: Declaraciones de operaciones con matrices
+- /Vulkan_C++/src/Interface.hpp: Declaraciones de la interfaz principal
+- /Vulkan_C++/src/ScopState.hpp: Gestión del estado de la aplicación
+- /Vulkan_C++/src/vulkan_init.hpp: Declaraciones de inicialización de Vulkan
+- /Vulkan_C++/src/sdl2.hpp: Declaraciones de integración con SDL2
+- /Vulkan_C++/src/sdl3.hpp: Declaraciones de integración con SDL3
+
+## Shaders
+- /Vulkan_C++/src/shaders/shader.vert: Shader de vértices para renderizado 3D
+- /Vulkan_C++/src/shaders/shader.frag: Shader de fragmentos para coloración
+
+## Archivos de la raíz
+- /Vulkan_C++/Makefile: Archivo de construcción
+- /Vulkan_C++/CMakeLists.txt: Archivo de configuración de CMake
+- /Vulkan_C++/FugasMemoria.md: Documentación sobre fugas de memoria
+- /Vulkan_C++/scop.supp: Archivo de supresión para Valgrind
+
+## Archivos en Resources
+- /Vulkan_C++/resources/* Todos los archivos .obj o .mtl de objetos 3d para probar. Ignorarlos.
+
+# Programa Base
+
+## src/Interface.hpp
+
+Interface para no repetir código en sobrecarga de operadores output <<
+
+virtual void stream_insert(std::ostream &out) const = 0
+```
+Función miembro virtual pura que define la inserción de un objeto Interface en un flujo de salida. Debe ser implementada por las clases derivadas.
+```
+
+virtual ~Interface(void) = default
+```
+Destructor virtual de la clase Interface. Se define como default para permitir la destrucción correcta de objetos derivados a través de un puntero base.
+```
+
+std::ostream &operator<<(std::ostream &out, const Interface &operand)
+```
+Sobrecarga del operador de inserción para objetos Interface. Llama a operand.stream_insert(out) para escribir el objeto en el flujo de salida y devuelve dicho flujo.
+```
+
+## src/main.cpp
+
+Inicio del programa en donde se hará /scop objeto.obj en donde:
+1. se inicializará Vulkan
+2. Se le hará correr hasta que se cierre la ventana o Control C
+3. Se limpiará todo lo reservado.
+
+int main(int ac, char** av)
+```
+Punto de entrada del programa. Ejecuta scop dentro de un try y, si captura una std::runtime_error, escribe su mensaje en std::cerr y devuelve 1; en caso contrario devuelve 0.
+```
+
+void scop(int ac, char** av)
+```
+Valida que ac sea 2 y procesa av[1] con process_file. Inicializa VulkanInit, ejecuta scop.run con un ScopState cuyo start_time se obtiene con grab_time y apaga Vulkan. Después realiza una prueba de multiplicación y get_vertical_matrix con Matrix<2, 2>.
+```
+
+Obj process_file(char* str)
+```
+Abre el archivo OBJ indicado por str y lanza std::runtime_error si no se puede abrir. Lee el archivo línea a línea pasándolas a store_obj_data, centra el objeto con calculate_center y move_to_center, y devuelve el Obj resultante.
+```
+
+## src/ScopState.hpp
+
+Sirve para controlar el estado del programa con variables "globales" en el.
+
+Declara el struct `ScopState` con los miembros `start_time` (`std::chrono::steady_clock::time_point`), `y_angle` (`float`, inicializado a 0.0f en radianes) y `cam_z` (`float`, inicializado a 2.0f), además de la constante `PI` (`constexpr float`).
+
+## src/parser.hpp | src/parser.cpp
+
+Parsea el archivo .obj de tal manera que busca los puntos v y las caras f de dicho archivo para meterlos en la
+clase OBJ
+
+void store_triangle_points(Obj& obj3D, std::string& sub_token, size_t vertex_number, uint32_t& first, uint32_t& prev)
+```
+Convierte sub_token a índice de vértice y resuelve los índices negativos respecto al final de los vértices actuales. Guarda el primer y segundo vértice en first y prev, y a partir del tercero inserta el triángulo (first, prev, idx) en obj3D, actualizando prev.
+```
+
+void store_faces(Obj& obj3D, std::istringstream& words, std::string& something)
+```
+Recorre los tokens de una línea de caras y separa cada grupo por '/' en vértice, textura y normal. Para cada vértice llama a store_triangle_points, ignorando las coordenadas de textura y las normales.
+```
+
+void store_vertex(Obj& obj3D, std::istringstream& words, std::string& something)
+```
+Lee tres coordenadas x, y, z de words. Si hay datos extra tras ellas descarta la línea; si no, inserta el Vect3 resultante en obj3D con el siguiente índice del mapa.
+```
+
+void store_obj_data(const std::string& line, Obj& obj3D)
+```
+Extrae el tipo de la línea OBJ. Si es "v" llama a store_vertex y si es "f" llama a store_faces; cualquier otro tipo se ignora.
+```
+
+## src/Obj.hpp | src/Obj.cpp
+
+Es la clase OBJ con sus métodos en donde se almacenan en un contenedor MAP los vértices del mismo, y en un VECT los índices de las caras de dichos puntos. Más el centro en x,y,z de dicho objeto.
+
+Obj::Obj(void)
+```
+Constructor por defecto de Obj. No inicializa explícitamente los miembros _points, _polygon_indexes ni _center.
+```
+
+Obj::Obj(VMAP points, VINDEX polygon_indexes)
+```
+Constructor de Obj que inicializa _points con points y _polygon_indexes con polygon_indexes.
+```
+
+Obj::Obj(const Obj &other)
+```
+Constructor de copia de Obj. Copia _points y _polygon_indexes de other.
+```
+
+Obj& Obj::operator=(const Obj &other)
+```
+Sobrecarga del operador de asignación de Obj. Si no es autoasignación, copia _points y _polygon_indexes de other y devuelve *this.
+```
+
+Obj::~Obj(void)
+```
+Destructor de Obj. No realiza ninguna acción.
+```
+
+size_t Obj::get_map_size(void) const
+```
+Devuelve el número de elementos del mapa _points.
+```
+
+const VMAP& Obj::get_points() const
+```
+Devuelve una referencia constante al mapa _points de vértices.
+```
+
+const VINDEX& Obj::get_polygon_indexes() const
+```
+Devuelve una referencia constante al vector _polygon_indexes de índices de caras.
+```
+
+const Vect3& Obj::get_center(void) const
+```
+Devuelve una referencia constante al centro _center del objeto.
+```
+
+void Obj::insert_vert3(size_t i, Vect3 vertex)
+```
+Inserta el vértice vertex asociado al índice i en el mapa _points mediante emplace.
+```
+
+void Obj::insert_findex(uint32_t num)
+```
+Añade el índice de cara num al final del vector _polygon_indexes.
+```
+
+uint32_t Obj::show_last_findex(void)
+```
+Devuelve el último elemento del vector _polygon_indexes.
+```
+
+void Obj::remove_findex(size_t num)
+```
+Elimina los últimos num elementos del vector _polygon_indexes mediante pop_back.
+```
+
+void Obj::calculate_center(void)
+```
+Calcula el centro del objeto como el punto medio de los mínimos y máximos en X, Y y Z de todos sus vértices. Si _points está vacío no hace nada.
+```
+
+void Obj::move_to_center(void)
+```
+Desplaza cada vértice de _points restando las coordenadas de _center, centrando así el objeto en el origen.
+```
+
+void Obj::stream_insert(std::ostream &out) const
+```
+Escribe en el flujo los puntos del objeto con sus ids, los índices de caras agrupados de tres en tres y el centro. Activa std::showpoint para mostrar los decimales.
+```
+
+## src/time.cpp / src/time.hpp
+
+Se necesita para hacer la rotación y cálculo de movimiento. Obtiene la diferencia de tiempo transcurrido.
+
+std::chrono::steady_clock::time_point grab_time(void)
+```
+Captura el tiempo actual utilizando std::chrono::steady_clock. Devuelve el punto en tiempo obtenido.
+```
+
+std::chrono::duration<double> time_passed(std::chrono::steady_clock::time_point startTime)
+```
+Calcula el tiempo transcurrido desde startTime hasta el momento actual. Devuelve la duración como un objeto std::chrono::duration<double>.
+```
+
+## src/utils.hpp | src/utils.cpp
+
+Utilidades de muestra de mensajes de error SDL y de lectura de archivo de texto
+
+std::string readTextFile(const std::string &filePath)
+```
+Lee el contenido de un fichero de texto a un string. Retorna el contenido del archivo como un string o un empty string si el archivo no ha podido ser abierto.
+```
+
+void showError(SDL_Window *window, const std::string &errorMessasge)
+```
+Muestra un mensaje de error, asociado a la ventana SDL. Basada en errores de operación de SDL.
+```
+
+## src/sdl2.hpp | src/sdl2.cpp
+
+SDL2 y SDL3 es una librería para conectarse con el sistema operativo (el que sea) y ejecutar funciones de apertura de ventanas, o lo que sea. En ellas se capturan los eventos como cierre de ventana, pulsaciones de teclas, ratón, etc.. SDL2 es más antiguo pero se usa por que en 42 no existe SDL3. En caso de instalación local de SDL3 se utiliza esta.
+
+bool sdl2(VulkanInit& vulkanInit ,SDL_Event& event, ScopState& scopState)
+```
+Procesa un evento SDL2. En SDL_QUIT detiene VulkanInit y devuelve false; en un redimensionado actualiza width y height y devuelve false. En SDL_KEYDOWN ajusta cam_z con W (+0.01f), S (-0.01f) o lo reinicia a 2.0f con F; devuelve true en el resto de casos.
+```
+
+## src/sdl3.hpp | src/sdl3.cpp
+
+bool sdl3(VulkanInit& vulkanInit,SDL_Event& event, ScopState& scopState)
+```
+Procesa un evento SDL3. En SDL_EVENT_QUIT detiene VulkanInit y devuelve false; en SDL_EVENT_WINDOW_RESIZED actualiza width y height y devuelve false. En SDL_EVENT_KEY_DOWN ajusta cam_z con W (+0.01f), S (-0.01f) o lo reinicia a 2.0f con F; devuelve true en el resto de casos.
+```
+
+# INICIALIZACION, RUN Y DESTRUCCION DE VULKAN
+
+## src/vulkan_init.hpp | src/vulkan_init.cpp
+
+Es una estructura enorme, con muchos parametros en donde meteremos las variables y esctructuras necesarias
+para inicializar vulkan y correr o liberarlo
+
+void VulkanInit::showError(const std::string &errorMessasge) const
+```
+1. Muestra un cuadro de diálogo de error de SDL con el título "Error".
+2. Usa SDL_ShowSimpleMessageBox con el mensaje recibido y la ventana actual.
+3. Es la función interna usada por el resto de inicializaciones para informar de fallos.
+```
+
+bool VulkanInit::initialize(Obj& obj3D)
+```
+1. Inicializa el subsistema de vídeo de SDL (SDL2 o SDL3 según USING_SDL2).
+2. Crea la ventana con SDL_WINDOW_VULKAN y SDL_WINDOW_RESIZABLE con width y height actuales (1280x720 por defecto).
+3. Comprueba que la ventana se creó; si no, llama a showError y devuelve false.
+4. Llama a initializeVulkan(obj3D); si falla ejecuta shutdown y devuelve false; si todo va bien devuelve true.
+```
+
+void VulkanInit::shutdown()
+```
+1. Espera a que la GPU esté inactiva con vkDeviceWaitIdle si hay device.
+2. Destruye semáforos, command pools, pipeline, shaders y el swapchain (destroySwapchain).
+3. Destruye el vertex buffer y el allocator de VMA, la surface, el device y la instancia; ejecuta volkFinalize.
+4. Destruye la ventana SDL y llama a SDL_Quit. Se invoca también cuando initializeVulkan falla.
+```
+
+void VulkanInit::run(ScopState& scopState)
+```
+1. Pone running a true y entra en un bucle mientras running siga activo.
+2. Procesa los eventos pendientes con SDL_PollEvent, delegando en sdl2 o sdl3 según la compilación.
+3. Limita el bucle a unos 60 fps con SDL_Delay(16).
+4. Llama a render(scopState) en cada iteración para dibujar un fotograma.
+```
+
+bool VulkanInit::initializeVulkan(Obj& obj3D)
+```
+1. Crea la instancia, la surface, elige la GPU física y busca la familia de queues gráficas (createVulkanInstance, createSurface, findPhysicalDevice, findGraphicsQueue).
+2. Abre el device lógico, inicializa VMA y crea el vertex buffer con los datos del OBJ (createDevice, initializeVMA, createVertexBuffer).
+3. Crea el swapchain, compila los shaders y construye el pipeline gráfico (createSwapchain, createShaders, createGraphicsPipeline).
+4. Crea los recursos de sincronización y los command buffers (createSyncResources, createCommandBuffers); ante cualquier fallo muestra el error y devuelve false.
+```
+
+bool VulkanInit::createVulkanInstance()
+```
+1. Inicializa Volk (volkInitialize) para resolver dinámicamente las funciones de Vulkan, ya que no hay SDK instalado.
+2. Rellena VkApplicationInfo con la versión Vulkan 1.3 y obtiene las extensiones necesarias de SDL (SDL_Vulkan_GetInstanceExtensions).
+3. Configura VkInstanceCreateInfo sin capas de validación.
+4. Llama a vkCreateInstance para obtener vulkanInstance y después volkLoadInstance para cargar el resto de funciones.
+```
+
+bool VulkanInit::createSurface()
+```
+1. Crea la superficie de dibujo (VkSurfaceKHR) asociada a la ventana SDL.
+2. Usa SDL_Vulkan_CreateSurface; la firma cambia entre SDL2 y SDL3.
+3. Guarda el handle en surface y devuelve false con showError si falla.
+```
+
+VkPhysicalDevice VulkanInit::findPhysicalDevice()
+```
+1. Enumera las GPUs disponibles con vkEnumeratePhysicalDevices.
+2. Elige por defecto la primera y busca una VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU para preferir la dedicada.
+3. Consulta los formatos de surface soportados y comprueba que incluyan swapchainFormat (VK_FORMAT_B8G8R8A8_SRGB).
+4. Devuelve la GPU elegida o nullptr si el formato no está soportado.
+```
+
+bool VulkanInit::findGraphicsQueue()
+```
+1. Enumera las familias de queues de la GPU con vkGetPhysicalDeviceQueueFamilyProperties2.
+2. Recorre cada familia comprobando soporte de presentación en la surface (vkGetPhysicalDeviceSurfaceSupportKHR).
+3. Busca una familia que además tenga el bit VK_QUEUE_GRAPHICS_BIT.
+4. Guarda su índice en gfxQueueFamIdx y devuelve true; si no encuentra ninguna devuelve false.
+```
+
+bool VulkanInit::createDevice(VkPhysicalDevice physicalDevice)
+```
+1. Prepara la cola gráfica con prioridad 1.0f y su índice gfxQueueFamIdx.
+2. Consulta las features disponibles (Vulkan 1.2/1.3) y exige dynamicRendering, synchronization2 y timelineSemaphore.
+3. Crea el device lógico con vkCreateDevice habilitando la extensión VK_KHR_SWAPCHAIN_EXTENSION_NAME.
+4. Obtiene el handle de la cola con vkGetDeviceQueue y lo guarda en gfxQueue.
+```
+
+bool VulkanInit::initializeVMA()
+```
+1. Configura VmaVulkanFunctions con vkGetInstanceProcAddr y vkGetDeviceProcAddr de Volk.
+2. Rellena VmaAllocatorCreateInfo con flags de buffer device address, physicalDevice, device, instance y VulkanVersion.
+3. Llama a vmaCreateAllocator y guarda el allocator en vmaAllocator.
+4. No reserva memoria todavía; solo prepara el sistema de allocación para vmaCreateBuffer y vmaCreateImage.
+```
+
+bool VulkanInit::createVertexBuffer(Obj& obj3D)
+```
+1. Obtiene points e indexes del Obj y falla si alguno está vacío.
+2. Construye un vector de Vect3 recorriendo _polygon_indexes, buscando cada vértice en el mapa y sumando vertexCount.
+3. Crea el VkBuffer con VMA en modo AUTO, acceso secuencial desde CPU y MAPPED, de tamaño sizeof(Vect3)*indexes.size().
+4. Copia los vértices con memcpy al pMappedData y hace vmaFlushAllocation para que la GPU vea los datos.
+```
+
+bool VulkanInit::createSwapchain(uint32_t width, uint32_t height)
+```
+1. Guarda swapchainWidth/Height y consulta las capacidades de la surface con vkGetPhysicalDeviceSurfaceCapabilitiesKHR.
+2. Crea el swapchain con swapchainFormat, color space SRGB, extensión width x height, una capa y present mode FIFO (V-Sync).
+3. Obtiene las imágenes del swapchain y crea sus VkImageView 2D de color; crea un semáforo renderCompleteSemaphores por imagen.
+4. Crea la imagen de profundidad (depthFormat) con VMA y su VkImageView para el Z-buffer.
+```
+
+void VulkanInit::destroySwapchain()
+```
+1. Destruye todos los image views del swapchain y limpia el vector.
+2. Destruye los semáforos de render completo y limpia el vector.
+3. Destruye el swapchain si existe y lo pone a nullptr.
+4. Destruye el image view de profundidad y la imagen de profundidad con vmaDestroyImage.
+```
+
+VkShaderModule VulkanInit::createShaderModule(const std::string &fileName, shaderc_shader_kind kind) const
+```
+1. Lee el shader GLSL desde "src/shaders/" + fileName con readTextFile y falla si está vacío.
+2. Compila el código a SPIR-V con shaderc para Vulkan 1.3 y SPIR-V 1.6, con optimización de rendimiento.
+3. Comprueba el estado de compilación y muestra el error de shaderc si falla.
+4. Crea el VkShaderModule con vkCreateShaderModule pasando el binario SPIR-V y lo devuelve.
+```
+
+bool VulkanInit::createShaders()
+```
+1. Crea el shader de vértices a partir de "shader.vert" con shaderc_vertex_shader.
+2. Crea el shader de fragmentos a partir de "shader.frag" con shaderc_fragment_shader.
+3. Guarda ambos módulos en vertShader y fragShader y devuelve false si alguno falla.
+```
+
+VkPipeline VulkanInit::createGraphicsPipeline()
+```
+1. Crea el pipeline layout con un push constant de 16 floats (matriz MVP) para el vertex shader; define las etapas de shader con vertShader y fragShader.
+2. Configura la entrada de vértices (binding 0, stride sizeof(Vect3), atributo 0 como R32G32B32_SFLOAT) y la topología TRIANGLE_LIST.
+3. Activa depth test/write con COMPARE_OP_LESS, viewport/scissor dinámicos, rasterizado FILL con cull back y front face clockwise, sin multisampling ni blending.
+4. Configura VkPipelineRenderingCreateInfo con swapchainFormat y depthFormat y crea el pipeline con vkCreateGraphicsPipelines usando dynamic rendering.
+```
+
+bool VulkanInit::createSyncResources()
+```
+1. Crea el timelineSemaphore con valor inicial MaxFramesInFlight para sincronizar CPU y GPU por contador.
+2. Recorre frameResources creando un semáforo binario imageAcquiredSemaphore por cada frame en vuelo.
+3. Estos semáforos avisan de cuándo el swapchain entrega una imagen lista para dibujar.
+```
+
+bool VulkanInit::createCommandBuffers()
+```
+1. Por cada FrameResources crea un VkCommandPool asociado a gfxQueueFamIdx.
+2. Asigna un VkCommandBuffer primario por frame con vkAllocateCommandBuffers.
+3. El pool permite resetear y reutilizar los comandos de cada fotograma de forma eficiente.
+4. Devuelve false y muestra el error si falla la creación del pool o del buffer.
+```
+
+void VulkanInit::render(ScopState& scopState)
+```
+1. Si requireSwapchainRecreate está activo, espera a la GPU, destruye y recrea el swapchain; calcula frameResIndex, signalValue/waitValue, espera el timelineSemaphore y resetea el command pool.
+2. Adquiere una imagen con vkAcquireNextImageKHR, gestiona OUT_OF_DATE/SUBOPTIMAL, comienza el command buffer y aplica barreras de layout a color y profundidad.
+3. Inicia el rendering dinámico, configura viewport/scissor, enlaza pipeline y vertex buffer, envía la matriz MVP por push constants y dibuja con vkCmdDraw(vertexCount); termina con vkCmdEndRendering y barrera a PRESENT_SRC_KHR.
+4. Envía los comandos con vkQueueSubmit2 usando los semáforos de adquisición, render completo y timeline, y presenta la imagen con vkQueuePresentKHR.
+```
+
+void VulkanInit::set_running(bool b)
+```
+Asigna el valor b al miembro running, que controla el bucle de VulkanInit::run.
+```
+
+void VulkanInit::set_width(uint32_t w)
+```
+Asigna el valor w al miembro width de la ventana.
+```
+
+void VulkanInit::set_height(uint32_t h)
+```
+Asigna el valor h al miembro height de la ventana.
+```
+
+uint32_t VulkanInit::get_width(void)
+```
+Devuelve el ancho actual de la ventana almacenado en width.
+```
+
+uint32_t VulkanInit::get_height(void)
+```
+Devuelve el alto actual de la ventana almacenado en height.
+```
+
+# Matemáticas con matrices
+
+## src/Vect3.hpp | src/Vect3.cpp
+
+Definición de un punto en 3D con su X,Y,Z y las operaciones con ellos
+
+Vect3::Vect3(void)
+```
+Constructor por defecto de Vect3. Inicializa _x, _y y _z a 0.0f.
+```
+
+Vect3::Vect3(float x, float y, float z)
+```
+Constructor de Vect3 que inicializa _x, _y y _z con los valores x, y y z.
+```
+
+Vect3::Vect3(const Vect3 &other)
+```
+Constructor de copia de Vect3. Copia _x, _y y _z de other.
+```
+
+Vect3& Vect3::operator=(const Vect3& other)
+```
+Sobrecarga del operador de asignación de Vect3. Si no es autoasignación, copia _x, _y y _z de other y devuelve *this.
+```
+
+Vect3::~Vect3(void)
+```
+Destructor de Vect3. No realiza ninguna acción.
+```
+
+float Vect3::get_x(void) const
+```
+Devuelve el valor de la coordenada _x.
+```
+
+float Vect3::get_y(void) const
+```
+Devuelve el valor de la coordenada _y.
+```
+
+float Vect3::get_z(void) const
+```
+Devuelve el valor de la coordenada _z.
+```
+
+void Vect3::set_x(float x)
+```
+Asigna el valor x a la coordenada _x.
+```
+
+void Vect3::set_y(float y)
+```
+Asigna el valor y a la coordenada _y.
+```
+
+void Vect3::set_z(float z)
+```
+Asigna el valor z a la coordenada _z.
+```
+
+Vect3 Vect3::operator+(const Vect3& other) const
+```
+Suma componente a componente this con other. Devuelve un nuevo Vect3 con el resultado.
+```
+
+Vect3& Vect3::operator+=(const Vect3& other)
+```
+Suma componente a componente other sobre this. Devuelve una referencia a *this.
+```
+
+Vect3 Vect3::operator-(const Vect3& other) const
+```
+Resta componente a componente other a this. Devuelve un nuevo Vect3 con el resultado.
+```
+
+Vect3& Vect3::operator-=(const Vect3& other)
+```
+Resta componente a componente other sobre this. Devuelve una referencia a *this.
+```
+
+Vect3 Vect3::operator*(float num) const
+```
+Multiplica cada componente de this por el escalar num. Devuelve un nuevo Vect3 con el resultado.
+```
+
+Vect3& Vect3::operator*=(float num)
+```
+Multiplica cada componente de this por el escalar num. Devuelve una referencia a *this.
+```
+
+Vect3 operator*(float num, const Vect3& other)
+```
+Sobrecarga del producto escalar por vector con el escalar a la izquierda. Devuelve other * num.
+```
+
+Vect3 Vect3::operator/(float num) const
+```
+Divide cada componente de this entre num. Si num es 0.0f devuelve una copia de *this sin modificar.
+```
+
+Vect3& Vect3::operator/=(float num)
+```
+Divide cada componente de this entre num. Si num es 0.0f no modifica el vector y devuelve *this.
+```
+
+std::ostream& operator<<(std::ostream &out, const Vect3 &v3)
+```
+Sobrecarga del operador de inserción para objetos Vect3. Activa std::showpoint y escribe las coordenadas x, y y z en el flujo de salida.
+```
+
+## src/Matrix.hpp | src/Matrix.tpp
+
+Las matrices necesarias son de 4x4, pero está diseñado el código para aceptar cualquier tipo de matriz NxM.
+Se tratan como una clase, con sus operaciones de multiplicación por otras matrices y escalares.
+
+template<size_t Rows, size_t Cols>
+Matrix<Rows, Cols>::Matrix(void)
+
+```
+Constructor por defecto de Matrix. Inicializa todos los elementos de la matriz a 0.0f.
+```
+
+template<size_t Rows, size_t Cols>
+Matrix<Rows, Cols>::Matrix(const Matrix& M)
+
+```
+Constructor de copia de Matrix. Copia el array de elementos de la matriz M.
+```
+
+template<size_t Rows, size_t Cols>
+Matrix<Rows, Cols>& Matrix<Rows, Cols>::operator=(const Matrix<Rows, Cols>& M)
+
+```
+Sobrecarga del operador de asignación. Copia el array de elementos de M en la matriz actual y devuelve una referencia a *this.
+```
+
+template<size_t Rows, size_t Cols>
+Matrix<Rows, Cols>::~Matrix(void)
+
+```
+Destructor de Matrix. No realiza ninguna acción.
+```
+
+template<size_t Rows, size_t Cols>
+const std::array<float, Rows * Cols>& Matrix<Rows, Cols>::get_matrix(void) const
+
+```
+Devuelve una referencia constante al array de elementos de la matriz en orden horizontal.
+```
+
+template<size_t Rows, size_t Cols>
+bool Matrix<Rows, Cols>::set_matrix(size_t row, size_t col, float num)
+
+```
+Asigna el valor num a la posición (row, col) de la matriz. Si row o col están fuera de rango devuelve false sin modificar la matriz; en caso contrario devuelve true.
+```
+
+template<size_t Rows, size_t Cols>
+void Matrix<Rows, Cols>::set_identity(void)
+
+```
+Convierte la matriz en una matriz identidad. Para el caso 4x4 usa un array constante predefinido y para el resto rellena con 1.0f la diagonal y 0.0f el resto.
+```
+
+template<size_t Rows, size_t Cols>
+const std::array<float, Rows * Cols> Matrix<Rows, Cols>::get_vertical_matrix(void) const
+
+```
+Devuelve una copia del array de elementos de la matriz recorrido por columnas, es decir, en orden vertical.
+```
+
+template<size_t Rows, size_t Cols>
+template<size_t otherCols> Matrix<Rows, otherCols> Matrix<Rows, Cols>::operator*(const Matrix<Cols, otherCols>& M) const
+
+```
+Multiplica la matriz actual por la matriz M. Devuelve una nueva Matrix de dimensiones Rows x otherCols con el producto calculado.
+```
+
+friend std::ostream& operator<<(std::ostream& out, const Matrix<Rows, Cols>& M)
+```
+Sobrecarga del operador de inserción para objetos Matrix. Escribe todos los elementos de la matriz en el flujo de salida separados por ", " y devuelve el flujo.
+```
+
+## src/mvp.hpp | src/mvp.cpp
+
+Aquí se calculan las matrices de Rotación, Translación y escala, como la de proyección (cámara)
+
+Matrix<4, 4> translation_matrix(float t)
+```
+Crea una matriz de traslación 4x4 identidad con un desplazamiento fijo de 0.5f en la posición (2, 3). El parámetro t no se utiliza.
+```
+
+Matrix<4, 4> rotation_matrix(float angle)
+```
+Crea una matriz de rotación 4x4 alrededor del eje Y usando cos(angle) y sin(angle). Mantiene la identidad en las demás componentes.
+```
+
+Matrix<4, 4> scale_matrix(float s)
+```
+Crea una matriz de escalado 4x4 identidad con el factor s aplicado en la diagonal (0, 0), (1, 1) y (2, 2).
+```
+
+Matrix<4, 4> translation_view(ScopState& scopState)
+```
+Crea una matriz de vista 4x4 identidad con la traslación en (2, 3) igual a scopState.cam_z.
+```
+
+Matrix<4, 4> persp(VulkanInit& vulkanInit, ScopState& scopState)
+```
+Construye una matriz de proyección en perspectiva 4x4 usando un FOV de 45 grados, el aspect ratio de vulkanInit, near 0.1f y far 100.0f. Ajusta el eje Y con -f para Vulkan.
+```
+
+Matrix<4, 4> calculate_mvp(VulkanInit& vulkanInit, ScopState& scopState)
+```
+Calcula el tiempo transcurrido desde start_time y actualiza start_time y y_angle (rotación en Y, limitada a 2*PI con fmod). Compone Model (traslación, rotación y escala), vista y perspectiva, y devuelve perspective * Tview * Model.
+```
