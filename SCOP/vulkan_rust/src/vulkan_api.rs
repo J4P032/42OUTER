@@ -1071,6 +1071,8 @@ impl VulkanApi {
 					sdl2::event::Event::Window { win_event: sdl2::event::WindowEvent::Resized(w, h), .. } => { 
 						self.width = w as u32;
 						self.height = h as u32;
+						// the surface changed: rebuild the swapchain on the next frame
+						self.require_swapchain_recreate = true;
 						break;	
 					}
 
@@ -1086,18 +1088,28 @@ impl VulkanApi {
 		let Some(device) = self.device.clone() else { return; };
 		
 		if self.require_swapchain_recreate {
+			// minimized window: extent 0 is not a valid swapchain size, wait until restored
+			if self.width == 0 || self.height == 0 {
+				return;
+			}
 			let Ok(()) = (unsafe{device.device_wait_idle()}) else { return; };
 			self.destroy_swapchain();
-			self.create_swapchain(self.width, self.height);
+			if !self.create_swapchain(self.width, self.height) {
+				// keep the flag set so we retry next frame instead of leaving a broken state
+				return;
+			}
 			self.require_swapchain_recreate = false;
 		}
 		
 		//create 2 'drawers' to do the job
 		let frame_res_index: u32 = self.frame_index % MAX_FRAMES_IN_FLIGHT as u32;
 		self.frame_index += 1;
+		/* Do NOT consume next_signal_value here. It is only incremented after a
+		successful queue_submit2 (see below). If this frame returns early (resize,
+		out-of-date swapchain, error...) nothing is signaled, so consuming it would
+		make wait_semaphores() wait forever for a value the GPU will never reach. */
 		let signal_value: u64 = self.next_signal_value as u64;
 		let wait_value: u64 = Self::compute_wait_value(signal_value);
-		self.next_signal_value += 1;
 		
 		let Some(timeline_semaphore) = &self.timeline_semaphore else { return; };
 		let wait_info = ash::vk::SemaphoreWaitInfo {
@@ -1379,6 +1391,8 @@ impl VulkanApi {
 		};
 		let Some(gfx_queue) = &self.gfx_queue else { return; };
 		let Ok(()) = (unsafe{device.queue_submit2(*gfx_queue, &[submit_info], ash::vk::Fence::null())}) else { return; };
+		// the timeline value is really going to be signaled: now it is safe to consume it
+		self.next_signal_value += 1;
 	
 		//present the image
 		let present_info = ash::vk::PresentInfoKHR {
