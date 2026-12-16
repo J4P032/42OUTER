@@ -6,7 +6,7 @@
 /*   By: jrollon- <jrollon-@student.42madrid.com    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/09/14 20:36:28 by jrollon-          #+#    #+#             */
-/*   Updated: 2026/12/16 11:59:53 by jrollon-         ###   ########.fr       */
+/*   Updated: 2026/12/16 13:49:11 by jrollon-         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -32,11 +32,11 @@ use ash::vk::*; //for short calls of defines and enums
 use ash::khr::*;
 use sdl2::video::Window;
 use ash::Entry; //parte del volk
-use	crate::Obj;
-use crate::Vect3;
-use crate::Matrix;
-use crate::ScopState;
-use vulkan_rust::mvp::calculate_mvp;
+use	crate::obj::Obj;
+use crate::vect3::Vect3;
+use crate::matrix::Matrix;
+use crate::scopstate::ScopState;
+use crate::mvp::calculate_mvp;
 use vk_mem::Alloc;
 
 pub const VULKAN_VERSION: u32 = API_VERSION_1_3;
@@ -1302,7 +1302,7 @@ impl VulkanApi {
 		So you have to pass a &[u8], that is an slice of bytes, that has the mem address plus
 		the number of data.
 		std::slice::from_raw_parts(pointer, length) */
-		let aux: Matrix<4, 4> = calculate_mvp(scop_state);
+		let aux: Matrix<4, 4> = calculate_mvp((self.width, self.height), scop_state);
 		let mvp_data = aux.get_vertical_matrix();
 		if let Some(pipeline_layout) = self.pipeline_layout {
 			unsafe { 

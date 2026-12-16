@@ -6,15 +6,16 @@
 /*   By: jrollon- <jrollon-@student.42madrid.com    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/22 11:36:12 by jrollon-          #+#    #+#             */
-/*   Updated: 2026/11/25 14:42:03 by jrollon-         ###   ########.fr       */
+/*   Updated: 2026/12/16 13:31:14 by jrollon-         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #![allow(warnings)] //remove warning msg.
 
-mod vulkan_api;
+//mod vulkan_api;
 
-use crate::vulkan_api::VulkanApi;
+//use crate::vulkan_api::VulkanApi;
+use vulkan_rust::vulkan_api::VulkanApi;
 
 use std::process::ExitCode; //exit code in main, as return (1 or 0)
 use std::fs::File; //open file

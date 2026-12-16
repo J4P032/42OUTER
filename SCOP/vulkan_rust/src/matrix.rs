@@ -6,7 +6,7 @@
 /*   By: jrollon- <jrollon-@student.42madrid.com    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/11/16 10:48:09 by jrollon-          #+#    #+#             */
-/*   Updated: 2026/11/25 14:13:49 by jrollon-         ###   ########.fr       */
+/*   Updated: 2026/12/16 13:18:47 by jrollon-         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -23,14 +23,28 @@ use std::ops::{AddAssign, Mul, MulAssign};
 
 //CONSTRUCTOR
 impl<const ROWS: usize, const COLS: usize> Matrix<ROWS, COLS>{
-	pub fn new() -> Self{
+	pub const fn new() -> Self{
 		Self { matrix: [[0.0; COLS]; ROWS]}
 	}
 
-	pub fn new_from_matrix(m: &Matrix<ROWS, COLS>) -> Self{
+	pub const fn new_from_matrix(m: &Matrix<ROWS, COLS>) -> Self{
 		Self {matrix: m.matrix}
 	}
 }
+
+//better performance for Scop as all are 4x4 matrix
+impl Matrix<4,4>{
+    pub const fn new_4x4() -> Self{
+        const identity : [[f32; 4]; 4] = [
+            [1.0, 0.0, 0.0, 0.0],
+            [0.0, 1.0, 0.0, 0.0],
+            [0.0, 0.0, 1.0, 0.0],
+            [0.0, 0.0, 0.0, 1.0]
+        ];
+       Self { matrix : identity}
+    }
+}
+
 
 //GETTER
 impl<const ROWS: usize, const COLS: usize> Matrix<ROWS, COLS>{
@@ -56,7 +70,7 @@ impl<const ROWS: usize, const COLS: usize> Matrix<ROWS, COLS>{
 	}
 
 	pub fn set_identity(&mut self){
-		for row in 0..ROWS{
+  		for row in 0..ROWS{
 			for col in 0..COLS{
 				if row == col{
 					self.matrix[row][col] = 1.0;

@@ -6,7 +6,7 @@
 /*   By: jrollon- <jrollon-@student.42madrid.com    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/11/18 15:26:39 by jrollon-          #+#    #+#             */
-/*   Updated: 2026/12/14 10:21:06 by jrollon-         ###   ########.fr       */
+/*   Updated: 2026/12/16 14:09:22 by jrollon-         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -63,12 +63,18 @@ Matrix<4, 4> persp(VulkanInit& vulkanInit, ScopState& scopState){
     proj.set_matrix(3, 3, 0.0f);
 
 	float fov = 45.0f * (PI / 180.0f);
-	float aspect = static_cast<float>(vulkanInit.get_width()) / static_cast<float>(vulkanInit.get_height());
-	float near = 0.1f;
+    float aspect;
+    if (vulkanInit.get_height() > 0) {
+	    aspect = static_cast<float>(vulkanInit.get_width()) / static_cast<float>(vulkanInit.get_height());
+    } else {
+        aspect = 1.0;
+    }
+    float near = 0.1f;
 	float far = 100.0f;
 	float f = 1.0f / std::tan(fov / 2.0f);
 
-	proj.set_matrix(0, 0, f / aspect);
+    if (aspect != 0.0f)
+	    proj.set_matrix(0, 0, f / aspect);
 	proj.set_matrix(1, 1, -f); //-f because vulkan
 	proj.set_matrix(2, 2, far / (far - near));
 	proj.set_matrix(2, 3, -(far * near) / (far - near));

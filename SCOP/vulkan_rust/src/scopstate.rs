@@ -6,7 +6,7 @@
 /*   By: jrollon- <jrollon-@student.42madrid.com    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/11/25 14:02:56 by jrollon-          #+#    #+#             */
-/*   Updated: 2026/11/25 15:33:17 by jrollon-         ###   ########.fr       */
+/*   Updated: 2026/12/16 12:41:09 by jrollon-         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -16,6 +16,7 @@ use std::time::Instant;
 pub struct ScopState{
 	start_time: Instant,
 	y_angle:	f32,
+    cam_z:      f32,
 } 
 
 //----------------------------------------------
@@ -26,6 +27,7 @@ impl ScopState{
 		Self{
 			start_time: Instant::now(),
 			y_angle: 0.0,
+            cam_z: 2.0,
 		}
 	}
 }
@@ -39,6 +41,10 @@ impl ScopState{
 	pub fn get_y_angle(&self) -> f32{
 		self.y_angle
 	}
+
+    pub fn get_camz(&self) -> f32{
+        self.cam_z
+    }
 }
 
 //setters
@@ -52,7 +58,8 @@ impl ScopState{
 		self.y_angle %= 2.0 * PI;
 	}
 
+    pub fn set_camz(&mut self, z: f32){
+        self.cam_z = z;
+    }
 }
-
-
 
