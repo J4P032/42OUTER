@@ -6,7 +6,7 @@
 /*   By: jrollon- <jrollon-@student.42madrid.com    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/08/19 12:09:35 by jrollon-          #+#    #+#             */
-/*   Updated: 2026/12/16 13:29:57 by jrollon-         ###   ########.fr       */
+/*   Updated: 2026/12/16 15:21:33 by jrollon-         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -20,3 +20,4 @@ pub mod matrix;
 pub mod mvp;
 pub mod scopstate;
 pub mod vulkan_api;
+pub mod sdl2;

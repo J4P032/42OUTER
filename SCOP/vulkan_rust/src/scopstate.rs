@@ -6,7 +6,7 @@
 /*   By: jrollon- <jrollon-@student.42madrid.com    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/11/25 14:02:56 by jrollon-          #+#    #+#             */
-/*   Updated: 2026/12/16 12:41:09 by jrollon-         ###   ########.fr       */
+/*   Updated: 2026/12/16 16:15:12 by jrollon-         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -14,9 +14,9 @@ use std::f32::consts::PI;
 use std::time::Instant;
 
 pub struct ScopState{
-	start_time: Instant,
-	y_angle:	f32,
-    cam_z:      f32,
+	start_time:         Instant,
+	y_angle:            f32,
+    pub(crate)cam_z:    f32,
 } 
 
 //----------------------------------------------

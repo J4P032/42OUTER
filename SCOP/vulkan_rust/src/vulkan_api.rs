@@ -6,7 +6,7 @@
 /*   By: jrollon- <jrollon-@student.42madrid.com    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/09/14 20:36:28 by jrollon-          #+#    #+#             */
-/*   Updated: 2026/12/16 14:35:05 by jrollon-         ###   ########.fr       */
+/*   Updated: 2026/12/16 16:13:09 by jrollon-         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -37,6 +37,7 @@ use crate::vect3::Vect3;
 use crate::matrix::Matrix;
 use crate::scopstate::ScopState;
 use crate::mvp::calculate_mvp;
+use crate::sdl2::events_sdl2;
 use vk_mem::Alloc;
 
 pub const VULKAN_VERSION: u32 = API_VERSION_1_3;
@@ -52,9 +53,9 @@ pub struct FrameResources{
 pub struct VulkanApi{
 	sdl_context:				Option<sdl2::Sdl>,
 	window:						Option<Window>,
-	event_pump:					Option<sdl2::EventPump>,
-	width:						u32,
-	height:						u32,
+	pub(crate) event_pump:		Option<sdl2::EventPump>,
+	pub(crate) width:			u32,
+	pub(crate) height:			u32,
 	vertex_count: 				u32,
 	running:					bool,
 	frame_index:				u32,
@@ -76,14 +77,14 @@ pub struct VulkanApi{
 	gfx_queue:					Option<Queue>,
 
 	//swapchain related
-	swapchain:					Option<SwapchainKHR>,
-	swapchain_loader:			Option<ash::khr::swapchain::Device>,
-	swapchain_images:			Vec<Image>,
-	swapchain_image_views:		Vec<ImageView>,
-	render_complete_semaphores:	Vec<Semaphore>,
-	require_swapchain_recreate:	bool,
-	swapchain_width:			u32,
-	swapchain_height:			u32,
+	swapchain:					            Option<SwapchainKHR>,
+	swapchain_loader:			            Option<ash::khr::swapchain::Device>,
+	swapchain_images:			            Vec<Image>,
+	swapchain_image_views:		            Vec<ImageView>,
+	render_complete_semaphores:	            Vec<Semaphore>,
+	pub(crate) require_swapchain_recreate:	bool,
+	swapchain_width:			            u32,
+	swapchain_height:			            u32,
 	
 	depth_image:				Option<Image>,
 	depth_image_view:			Option<ImageView>,
@@ -1061,23 +1062,10 @@ impl VulkanApi {
 		self.running = true;
 		
 		while self.running {
-			let Some(event_pump) = &mut self.event_pump else { return; };
-			for event in event_pump.poll_iter(){
-				match event {
-					sdl2::event::Event::Quit { .. } => { //{..} = ignore internal values
-						self.running = false;
-					}
-					
-					sdl2::event::Event::Window { win_event: sdl2::event::WindowEvent::Resized(w, h), .. } => { 
-						self.width = w as u32;
-						self.height = h as u32;
-						self.require_swapchain_recreate = true;
-						break;	
-					}
-
-					_ => {}
-				}
-			}
+			if !events_sdl2(self, scop_state){
+                self.running = false;
+                break;
+            }
 			self.render(scop_state);
 		}
 	}
