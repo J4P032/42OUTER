@@ -6,7 +6,7 @@
 /*   By: jrollon- <jrollon-@student.42madrid.com    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/09/14 20:36:28 by jrollon-          #+#    #+#             */
-/*   Updated: 2026/11/25 15:39:10 by jrollon-         ###   ########.fr       */
+/*   Updated: 2026/12/16 10:53:31 by jrollon-         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -903,8 +903,8 @@ impl VulkanApi {
 
 		//7. rasterizer settings
 		let raster_info = ash::vk::PipelineRasterizationStateCreateInfo::default()
-			//.polygon_mode(ash::vk::PolygonMode::FILL) //fill triangle
-			.polygon_mode(ash::vk::PolygonMode::LINE)
+			.polygon_mode(ash::vk::PolygonMode::FILL) //fill triangle
+			//.polygon_mode(ash::vk::PolygonMode::LINE) //wire mesh
 			.cull_mode(ash::vk::CullModeFlags::BACK) //no draw backface
 			.front_face(ash::vk::FrontFace::COUNTER_CLOCKWISE)
 			.line_width(1.0);
