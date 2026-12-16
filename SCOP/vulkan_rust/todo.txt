@@ -1,21 +1,9 @@
 EVENTOS DE TECLAS y MATRIZ DE VISTA
-1. 	Hay que hacer una matriz de vista de translacion y rotacion
-	Matrix<4, 4> translation_view(ScopState& scopState){
-		Matrix<4, 4> tv;
-		tv.set_identity();
-		tv.set_matrix(2, 3, scopState.cam_z);
-		return tv;
-	}
-	Para ello como se ve se anyade al ScopState un parametro de
-	cam_z (y cam_y, x). que sera modificado por un evento de tecla
 
 2.	El evento de tecla se hace con SDL. Lo he separado en C++ a un
 	sdl3.cpp y un sdl2.cpp. En rust habra uno solo SDL2.rs
 	asi que llevarlo ahi. como esta fuera hay que hacer setters
 	para width, height y running
-
-3.	Rendimiento: definir una matriz unitaria de 4x4 para no hace
-	el calculo cada fotograma en el bucle for.
 
         
 5. en el caso de agujeros, corregir para que no ignore aquellos que tienen mas de 4 vertices.

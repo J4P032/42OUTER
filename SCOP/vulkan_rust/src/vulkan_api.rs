@@ -6,7 +6,7 @@
 /*   By: jrollon- <jrollon-@student.42madrid.com    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/09/14 20:36:28 by jrollon-          #+#    #+#             */
-/*   Updated: 2026/12/16 13:49:11 by jrollon-         ###   ########.fr       */
+/*   Updated: 2026/12/16 14:35:05 by jrollon-         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -906,7 +906,7 @@ impl VulkanApi {
 			.polygon_mode(ash::vk::PolygonMode::FILL) //fill triangle
 			//.polygon_mode(ash::vk::PolygonMode::LINE) //wire mesh
 			.cull_mode(ash::vk::CullModeFlags::BACK) //no draw backface
-			.front_face(ash::vk::FrontFace::COUNTER_CLOCKWISE)
+			.front_face(ash::vk::FrontFace::CLOCKWISE) //if counterclock zbuffer bad render
 			.line_width(1.0);
 		// No multisampling
 		let multisample_info = ash::vk::PipelineMultisampleStateCreateInfo::default()

@@ -6,7 +6,7 @@
 /*   By: jrollon- <jrollon-@student.42madrid.com    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/22 11:36:12 by jrollon-          #+#    #+#             */
-/*   Updated: 2026/12/16 13:31:14 by jrollon-         ###   ########.fr       */
+/*   Updated: 2026/12/16 14:36:45 by jrollon-         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -115,7 +115,7 @@ fn scop(args: &Vec<String>) -> Result<(), &'static str>{
     }
     vulkan_api.shutdown();
 	
-	//test matrix
+	/*test matrix
 	let mut A = Matrix::<2, 2>::new();
 	let mut B = Matrix::<2, 2>::new();
 	A.set_matrix(0, 0, 1.0);
@@ -135,7 +135,7 @@ fn scop(args: &Vec<String>) -> Result<(), &'static str>{
         	print!("{} ", aux[col][row]);
 		}
     }
-    println!();
+    println!();*/
 	
 	Ok(())
 }
