@@ -6,7 +6,7 @@
 /*   By: jrollon- <jrollon-@student.42madrid.com    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/12/01 13:37:09 by jrollon-          #+#    #+#             */
-/*   Updated: 2026/12/01 16:39:11 by jrollon-         ###   ########.fr       */
+/*   Updated: 2026/12/16 11:53:53 by jrollon-         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -23,6 +23,7 @@ bool	sdl2(VulkanInit& vulkanInit ,SDL_Event& event, ScopState& scopState){
 	else if (event.type == SDL_WINDOWEVENT && event.window.event == SDL_WINDOWEVENT_RESIZED){
 		vulkanInit.set_width(event.window.data1);
 		vulkanInit.set_height(event.window.data2);
+        vulkanInit.set_require_swapchain_recreate(true);
 		return false;
 	}
 

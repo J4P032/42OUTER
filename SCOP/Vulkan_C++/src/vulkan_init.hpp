@@ -135,4 +135,5 @@ public:
 	void set_running(bool);
 	void set_width(uint32_t);
 	void set_height(uint32_t);
+    void set_require_swapchain_recreate(bool);
 };

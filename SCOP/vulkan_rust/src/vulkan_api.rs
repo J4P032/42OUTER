@@ -6,7 +6,7 @@
 /*   By: jrollon- <jrollon-@student.42madrid.com    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/09/14 20:36:28 by jrollon-          #+#    #+#             */
-/*   Updated: 2026/12/16 10:53:31 by jrollon-         ###   ########.fr       */
+/*   Updated: 2026/12/16 11:59:53 by jrollon-         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -1071,7 +1071,6 @@ impl VulkanApi {
 					sdl2::event::Event::Window { win_event: sdl2::event::WindowEvent::Resized(w, h), .. } => { 
 						self.width = w as u32;
 						self.height = h as u32;
-						// the surface changed: rebuild the swapchain on the next frame
 						self.require_swapchain_recreate = true;
 						break;	
 					}
@@ -1095,7 +1094,6 @@ impl VulkanApi {
 			let Ok(()) = (unsafe{device.device_wait_idle()}) else { return; };
 			self.destroy_swapchain();
 			if !self.create_swapchain(self.width, self.height) {
-				// keep the flag set so we retry next frame instead of leaving a broken state
 				return;
 			}
 			self.require_swapchain_recreate = false;

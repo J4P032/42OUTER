@@ -1312,9 +1312,15 @@ void VulkanInit::render(ScopState& scopState)
 		Destruimos el Swapchain anterior y creamos uno nuevo*/
 	if (requireSwapchainRecreate) //primera vez es false
 	{
-		vkDeviceWaitIdle(device); //Pausa la CPU
+		//Esto es para SDL2 ya que permite llegar a 0. SDL3 no.
+        if(width == 0 || height == 0){
+            return;
+        }
+        vkDeviceWaitIdle(device); //Pausa la CPU
 		destroySwapchain();
-		createSwapchain(width, height);
+		if (!createSwapchain(width, height)){
+            return;
+        }
 		requireSwapchainRecreate = false;
     }
 
@@ -1367,7 +1373,11 @@ void VulkanInit::render(ScopState& scopState)
 
 	
 	const uint32_t frameResIndex = frameIndex++ % MaxFramesInFlight;
-	const uint64_t signalValue = nextSignalValue++;
+	/* Do NOT consume next_signal_value here. It is only incremented after a
+		successful queue_submit2 (see below). If this frame returns early (resize,
+		out-of-date swapchain, error...) nothing is signaled, so consuming it would
+		make wait_semaphores() wait forever for a value the GPU will never reach. */
+    const uint64_t signalValue = nextSignalValue;
 	const uint64_t waitValue = signalValue - MaxFramesInFlight;
 
 	VkSemaphoreWaitInfo waitInfo
@@ -1747,7 +1757,8 @@ void VulkanInit::render(ScopState& scopState)
 		.signalSemaphoreInfoCount = static_cast<uint32_t>(semaphoreSignals.size()),
 		.pSignalSemaphoreInfos = semaphoreSignals.data()
 	};
-	vkQueueSubmit2(gfxQueue, 1, &submitInfo, VK_NULL_HANDLE);
+	if (vkQueueSubmit2(gfxQueue, 1, &submitInfo, VK_NULL_HANDLE) == VK_SUCCESS)
+        nextSignalValue++;
 
 	// present the image
 	VkPresentInfoKHR presentInfo{
@@ -1781,4 +1792,8 @@ uint32_t	VulkanInit::get_width(void){
 }
 uint32_t	VulkanInit::get_height(void){
 	return height;
+}
+
+void    VulkanInit::set_require_swapchain_recreate(bool v){
+    requireSwapchainRecreate = v;
 }
